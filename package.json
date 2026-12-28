@@ -1,0 +1,51 @@
+{
+  "name": "vite-plugin-scrollback",
+  "version": "0.1.0",
+  "description": "Alt + scroll num componente React e só ele volta no tempo.",
+  "type": "module",
+  "main": "scrollback.mjs",
+  "exports": "./scrollback.mjs",
+  "files": [
+    "*.mjs",
+    "cliente.js",
+    "README.md"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": "^22.18.0 || >=24.11.0"
+  },
+  "keywords": [
+    "vite-plugin",
+    "react",
+    "hmr",
+    "time-travel"
+  ],
+  "peerDependencies": {
+    "vite": ">=6"
+  },
+  "dependencies": {
+    "@babel/generator": "^8.1.9",
+    "@babel/parser": "^8.1.9",
+    "@babel/traverse": "^8.1.8",
+    "@babel/types": "^8.1.8",
+    "typescript": "~5.9.0"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "jsdom": "^31.3.0",
+    "react": "^19.3.1",
+    "vite": "^8.4.6"
+  },
+  "author": "Gustavo Barcaro",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/GustavoBarcaro/vite-plugin-scrollback.git"
+  },
+  "homepage": "https://github.com/GustavoBarcaro/vite-plugin-scrollback#readme",
+  "bugs": {
+    "url": "https://github.com/GustavoBarcaro/vite-plugin-scrollback/issues"
+  }
+}

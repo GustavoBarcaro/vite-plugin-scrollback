@@ -1,0 +1,31 @@
+// Sobe um Vite de verdade e confere que gravar nunca apaga edicao recente.
+import test,{after,before} from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import path from 'node:path';import wt from 'node:worker_threads';import {syncBuiltinESMExports} from 'node:module';
+const workers=[];const Original=wt.Worker;wt.Worker=class extends Original{constructor(...a){super(...a);workers.push(this)}};syncBuiltinESMExports();
+const {createServer}=await import('vite');const {default:scrollback}=await import('../scrollback.mjs');
+const raiz=fs.mkdtempSync(path.join(import.meta.dirname,'.tmp-'));const arq=n=>path.join(raiz,'src',n+'.tsx'),id=n=>`src/${n}.tsx#${n}`;
+const cod=(n,t,extra='')=>`export function ${n}() { return <div><h1>${t}</h1></div> }\n${extra}`;
+const dados=path.join(raiz,'src','dados.ts'),tipo=c=>`import { dados } from './dados'\nexport function Tipo() { return <div><h1>{dados.${c}}</h1></div> }\n`;
+const espera=ms=>new Promise(r=>setTimeout(r,ms));const nomes=['Normal','Velha','Previa','Corrida','Morte'];let s,url;const eventos=[];
+const api=async(p,q)=>{const r=await fetch(`${url}/__rb/${p}?`+new URLSearchParams(q),{signal:AbortSignal.timeout(15000)});return{st:r.status,j:await r.json()}};
+before(async()=>{fs.mkdirSync(path.join(raiz,'src'));fs.writeFileSync(path.join(raiz,'index.html'),'<div></div>');for(const n of nomes)fs.writeFileSync(arq(n),cod(n,'um'));
+ fs.writeFileSync(dados,`export const dados = { nome: 'x', titulo: 'x' }\n`);fs.writeFileSync(arq('Tipo'),tipo('nome'));
+ fs.writeFileSync(arq('Antiga'),cod('Antiga','dois'));fs.mkdirSync(path.join(raiz,'.rebobina'));fs.writeFileSync(path.join(raiz,'.rebobina','historico.json'),JSON.stringify({saves:[['src/Antiga.tsx',[{c:cod('Antiga','um'),h:'2026-01-01T00:00:00.000Z'}]]],fotos:{}}));
+ s=await createServer({root:raiz,configFile:false,logLevel:'silent',server:{port:0,host:'127.0.0.1'},plugins:[scrollback()]});await s.listen();url='http://127.0.0.1:'+s.httpServer.address().port;
+ const envia=s.ws.send.bind(s.ws);s.ws.send=(...a)=>{eventos.push(a[0]);return envia(...a)};
+ await espera(500);for(const n of nomes)fs.writeFileSync(arq(n),cod(n,'dois'));fs.writeFileSync(arq('Tipo'),tipo('titulo'));await espera(700)});
+after(async()=>{await s?.close();fs.rmSync(raiz,{recursive:true,force:true,maxRetries:5})});
+
+test('reaproveita o historico da pasta .rebobina',async()=>{const l=(await api('lista',{id:id('Antiga')})).j;assert.equal(l.length,1);assert.equal(l[0].h,'2026-01-01T00:00:00.000Z');assert.ok(!fs.existsSync(path.join(raiz,'.rebobina')))});
+test('a pagina carrega o cliente, que ouve os eventos do servidor',async()=>{assert.match(await (await fetch(url+'/',{headers:{accept:'text/html'}})).text(),/src="\/@scrollback"/);const c=await (await fetch(url+'/@scrollback')).text();for(const e of['scrollback:mudou','scrollback:foto'])assert.ok(c.includes(e))});
+test('grava a versao antiga quando nada mudou',async()=>{const n='Normal';assert.equal((await api('lista',{id:id(n)})).j.length,1);assert.equal((await api('ir',{id:id(n),k:0})).st,200);assert.equal((await api('gravar',{id:id(n)})).st,200);assert.match(fs.readFileSync(arq(n),'utf8'),/um/)});
+test('lista velha nao apaga edicao feita depois dela',async()=>{const n='Velha';await api('lista',{id:id(n)});const novo=cod(n,'dois','export const NOVO = 1\n');fs.writeFileSync(arq(n),novo);await espera(500);
+ assert.equal((await api('ir',{id:id(n),k:0})).st,409);assert.equal((await api('gravar',{id:id(n)})).st,409);assert.equal(fs.readFileSync(arq(n),'utf8'),novo);
+ await api('lista',{id:id(n)});assert.equal((await api('ir',{id:id(n),k:0})).st,200);assert.equal((await api('gravar',{id:id(n)})).st,200);const c=fs.readFileSync(arq(n),'utf8');assert.match(c,/NOVO/);assert.match(c,/um/)});
+test('edicao durante a previa: recusa gravar e avisa o navegador',async()=>{const n='Previa';await api('lista',{id:id(n)});await api('ir',{id:id(n),k:0});const novo=cod(n,'tres');fs.writeFileSync(arq(n),novo);await espera(500);
+ assert.equal((await api('gravar',{id:id(n)})).st,409);assert.equal(fs.readFileSync(arq(n),'utf8'),novo);assert.ok(eventos.some(e=>e.event==='scrollback:mudou'&&e.data.arq===`src/${n}.tsx`))});
+test('edicao que o watcher ainda nao viu tambem e protegida',async()=>{const n='Corrida';await api('lista',{id:id(n)});await api('ir',{id:id(n),k:0});const novo=cod(n,'tres');fs.writeFileSync(arq(n),novo);
+ assert.equal((await api('gravar',{id:id(n)})).st,409);assert.equal(fs.readFileSync(arq(n),'utf8'),novo)});
+test('mudanca em outro arquivo refaz a conferencia',async()=>{const l=async()=>(await api('lista',{id:id('Tipo')})).j[0];const a=await l();assert.deepEqual([a.faltam,a.pontes,a.tirei],[[],[],[]]);
+ fs.writeFileSync(dados,`export const dados = { titulo: 'x' }\n`);await espera(700);const b=await l();assert.ok(b.faltam.length+b.pontes.length+b.tirei.length>0)});
+test('analisador morto: o pedido falha na hora e o proximo funciona',async()=>{const n='Morte',ant=workers.at(-1);const posta=ant.postMessage;ant.postMessage=()=>{ant.terminate()};
+ const r=await api('lista',{id:id(n)}).catch(e=>({st:e.name}));ant.postMessage=posta;assert.equal(r.st,500);const d=await api('lista',{id:id(n)});assert.equal(d.st,200);assert.equal(d.j.length,1)});

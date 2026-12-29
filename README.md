@@ -1,10 +1,10 @@
 # Scrollback
 
-[![testes](https://github.com/GustavoBarcaro/vite-plugin-scrollback/actions/workflows/testes.yml/badge.svg)](https://github.com/GustavoBarcaro/vite-plugin-scrollback/actions/workflows/testes.yml)
+[![tests](https://github.com/GustavoBarcaro/vite-plugin-scrollback/actions/workflows/testes.yml/badge.svg)](https://github.com/GustavoBarcaro/vite-plugin-scrollback/actions/workflows/testes.yml)
 
-Alt + scroll num componente React e só ele volta no tempo. O resto do app fica como está.
+Alt + scroll over a React component and only that component goes back in time. The rest of your app stays as it is.
 
-## Instalar
+## Install
 
 ```bash
 npm i -D vite-plugin-scrollback
@@ -12,43 +12,47 @@ npm i -D vite-plugin-scrollback
 
 ```ts
 // vite.config.ts
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
 import scrollback from 'vite-plugin-scrollback'
+
 export default defineConfig({ plugins: [scrollback(), react()] })
 ```
 
-Precisa de Node 22.18+ (ou 24.11+) e Vite 6 ou mais novo. Os testes rodam em Linux, macOS e Windows.
+Requires Node 22.18+ (or 24.11+) and Vite 6 or newer. Tested on Linux, macOS and Windows.
 
-O `scrollback()` vem antes do `react()`. Só funciona em desenvolvimento e não entra no build.
+`scrollback()` goes before `react()`. It only runs in development and is never part of your build.
 
-## Usar
+## Usage
 
-| Gesto | O que faz |
+| Gesture | What it does |
 |---|---|
-| Alt + scroll para cima | volta uma versão |
-| Alt + scroll para baixo | avança uma versão |
-| Alt + clique | grava essa versão no arquivo |
-| Esc | volta para hoje sem gravar |
-| Mover o mouse e rolar em outro componente | devolve o anterior para hoje e passa para o novo |
+| Alt + scroll up | goes back one version |
+| Alt + scroll down | goes forward one version |
+| Alt + click | writes that version to the file |
+| Esc | returns to the current version without writing |
+| Move the mouse and Alt + scroll over another component | returns the previous one to its current version and switches to the new one |
 
-Se o arquivo mudar enquanto você olha uma versão antiga, o plugin não grava por cima: avisa e pede para rolar de novo.
+If the file changes while you are looking at an old version, the plugin won't overwrite it: it tells you and asks you to scroll again.
 
-## Como funciona
+## How it works
 
-1. Guarda cada arquivo salvo em `.scrollback/`, que fica fora do git.
-2. Encaixa a versão antiga do componente no arquivo de hoje.
-3. Se um campo ou prop mudou, aprende a troca pelo histórico e confere com o TypeScript.
-4. Compara os números com os que a tela mostrava na época.
-5. O que não encaixa é pulado, e a etiqueta diz quantas versões pulou.
+1. Every file you save is stored in `.scrollback/`, which is kept out of git.
+2. The old version of the component is fitted into today's file.
+3. If a field or prop was renamed, the plugin learns the change from your history and checks it with TypeScript.
+4. It compares the numbers on screen with the ones shown back then.
+5. Versions that don't fit are skipped, and the label says how many.
 
-## Limites
+## Limitations
 
-- React com Vite e código em `src/`. Next.js ainda não.
-- Sem TypeScript, a conferência é bem mais fraca.
-- CSS em arquivo separado não volta junto.
-- Componente que mudou de arquivo perde o histórico anterior.
-- O histórico começa quando você instala. Commits antigos não entram.
-- `.scrollback/` guarda cópias do seu código, inclusive trechos que você já apagou.
+- React with Vite, and code inside `src/`. No Next.js support yet.
+- Without TypeScript, the checks are much weaker.
+- CSS in separate files doesn't go back with the component.
+- A component that moved to another file loses its earlier history.
+- History starts when you install the plugin. Older commits are not imported.
+- `.scrollback/` holds copies of your code, including parts you have already deleted.
+- The on-screen labels are in Portuguese for now.
 
-## Licença
+## License
 
 MIT

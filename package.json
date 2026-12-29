@@ -1,7 +1,7 @@
 {
   "name": "vite-plugin-scrollback",
   "version": "0.1.0",
-  "description": "Alt + scroll num componente React e só ele volta no tempo.",
+  "description": "Alt + scroll over a React component and only that component goes back in time.",
   "type": "module",
   "main": "scrollback.mjs",
   "exports": "./scrollback.mjs",
